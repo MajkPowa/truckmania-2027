@@ -3,6 +3,37 @@
 const one = (selector) => document.querySelector(selector);
 const all = (selector) => Array.from(document.querySelectorAll(selector));
 
+// The browser's native lazy threshold can include two cargo cards while the
+// visitor is still in the hero. Give that bandwidth to the first moving frames.
+function loadNearbyPhotos() {
+  const sources = new Map();
+  function reveal(container) {
+    const {image, url} = sources.get(container);
+    image.src = url;
+    sources.delete(container);
+  }
+  const observer = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      reveal(entry.target);
+    }
+  }, {rootMargin:'320px 0px'});
+  for (const fallback of all('noscript.near-photo')) {
+    const template = document.createElement('template');
+    template.innerHTML = fallback.textContent;
+    const image = template.content.querySelector('img');
+    const container = fallback.parentElement;
+    sources.set(container, {image, url:image.getAttribute('src')});
+    image.removeAttribute('src');
+    image.decoding = 'async';
+    fallback.replaceWith(image);
+    if (observer) observer.observe(container);
+    else reveal(container);
+  }
+}
+loadNearbyPhotos();
+
 const menu = one('#hlavni-menu');
 const menuButton = one('.menu-toggle');
 const masthead = one('.masthead');
@@ -517,6 +548,30 @@ function initRouteJourney() {
   const facings = [...truck.querySelectorAll('[data-route-facing]')];
   const notes = [...track.querySelectorAll('.route-notes li')];
   const layers = [...track.querySelectorAll('[data-iso-stop]')];
+  const shell = track.querySelector('svg[data-iso-pending]');
+  let staticOnly = false;
+  if (shell) {
+    const showStaticMap = () => {
+      if (!shell.hasAttribute('data-iso-pending')) return;
+      const image = new Image(960, 600);
+      image.alt = '';
+      image.src = 'aktiva/cesta-izometrie.svg';
+      shell.parentElement.append(image);
+      staticOnly = true;
+      sizeJourney();
+    };
+    const nearMap = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      nearMap.disconnect();
+      const drawing = document.createElement('script');
+      drawing.src = 'studie/izometrie/krajina.js';
+      drawing.async = true;
+      drawing.addEventListener('load', showStaticMap, {once:true});
+      drawing.addEventListener('error', showStaticMap, {once:true});
+      document.head.append(drawing);
+    }, {rootMargin:'125% 0px'});
+    nearMap.observe(track);
+  }
   const canPin = matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 555px)');
   let visible = false;
   let queued = 0;
@@ -555,7 +610,7 @@ function initRouteJourney() {
   }
   function sizeJourney() {
     // At high text zoom the three captions return to the ordinary document flow.
-    track.classList.toggle('is-directed', canPin.matches);
+    track.classList.toggle('is-directed', canPin.matches && !staticOnly);
     if (stage.offsetHeight > innerHeight + 2) track.classList.remove('is-directed');
     lastProgress = -1;
     paintJourney();

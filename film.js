@@ -23,20 +23,34 @@
   const windowNodes = [...document.querySelectorAll('[data-film-window]')];
   const visible = new Set();
   const openingPicture = windowNodes[0].querySelector('img');
+  const openingSamples = [...templates.querySelectorAll('[data-opening]')].map(node=>({
+    node, frame:Number(node.dataset.opening), profile:node.dataset.profile, image:null, ready:false, failed:false
+  })).sort((a,b)=>a.frame-b.frame);
+  let openingPending=null;
   const strip = new Image();
   const tiles = [...templates.querySelectorAll('[data-film-tile]')];
+  const nativeModes = {};
+  for (const mode of ['desktop', 'mobil']) {
+    nativeModes[mode] = {
+      movie:templates.querySelector('[data-size="'+mode+'"]'),
+      clips:[...templates.querySelectorAll('[data-clip-size="'+mode+'"]')]
+        .map(node=>({node,start:Number(node.dataset.start)}))
+        .sort((a,b)=>b.start-a.start)
+    };
+  }
+  const nativeSupported = !!source.canPlayType('video/mp4; codecs="avc1.640028"');
+  const failedNative = new WeakSet();
   const atlas = cueSheet.dataset.atlas ? JSON.parse(cueSheet.dataset.atlas) : null;
   const decoded = new Map();
   let playhead = null;
   let previousTime = 0;
   let lastScroll = -1000;
   let settleTimer = 0;
-  let activeMode = '';
+  let nativeNode = null;
+  let nativePositioned = false;
   let scheduled = 0;
   let requested = 0;
   let appliedReduction;
-  let posterOnly = false;
-  let requestedNativeData = false;
   let stops = [];
 
   // Decode individual full-HD pictures near the playhead. Keep a short runway
@@ -48,15 +62,18 @@
   const hdFailed = new Set();
   let hdPending = 0;
   let hdEpoch = 0;
+  let hdLatency = Infinity;
   const atlasRegion = document.querySelector('.world-art');
+  const atlasCanvas = atlasRegion.querySelector('canvas');
 
   function releaseHD() {
     if (!hdCache.size && !hdPending) return;
     hdEpoch++;
+    for (const entry of hdCache.values()) if (!entry.ready) entry.image.removeAttribute('src');
     hdCache.clear();
   }
 
-  function warmHD(center, direction) {
+  function warmHD(center, direction, moving) {
     const ahead = mobile.matches ? 8 : 13;
     const behind = mobile.matches ? 3 : 5;
     const remaining = requested - center;
@@ -64,33 +81,53 @@
     // During a fling the next paint may be many frames away. Predict those
     // positions before filling the local neighbourhood, also in reverse.
     const priority = [0];
-    if (coast) {
+    const nearby = [...hdCache].some(([i,entry])=>entry.ready && Math.abs(i-center)<=ahead);
+    const previous = Number(atlasCanvas.dataset.frame);
+    const quick = hdLatency<75 && Number.isFinite(previous);
+    if (coast && !nearby) priority.push(remaining);
+    if (moving && (nearby || quick) && coast) {
       for (const time of [17, 34, 52, 74, 100]) {
         priority.push(Math.round(remaining * (1 - Math.exp(-time / 76))));
       }
     }
-    priority.push(direction, -direction);
+    if (nearby) priority.push(direction, -direction);
     for (const [index, entry] of hdCache) {
       const offset = (index - center) * direction;
       const useful = offset >= -(coast ? 42 : behind) && offset <= Math.max(ahead + 2, Math.abs(remaining));
-      if (entry.ready && !useful) hdCache.delete(index);
+      // On a slow link an in-flight frame can arrive behind the playhead
+      // but still advance what the reader actually sees.
+      const advances = moving && Number.isFinite(previous) && (index-previous)*direction>0 && offset<=0;
+      const distant = Math.abs(index-center)>90 && Math.abs(index-requested)>90;
+      if (!useful && !advances && (entry.ready || distant)) {
+        hdCache.delete(index);
+        if (!entry.ready) entry.image.removeAttribute('src');
+      }
     }
-    for (let step = 2; step <= ahead; step++) {
+    const runway=moving ? ahead : (quick?8:2);
+    for (let step = 2; nearby && step <= runway; step++) {
       priority.push(direction * step);
       if (step <= behind) priority.push(-direction * step);
     }
     for (const offset of priority) {
-      if (hdPending >= (mobile.matches ? 3 : 5)) break;
+      if (hdPending >= (moving ? (mobile.matches?3:5) : 1)) break;
       const index = center + offset;
       if (index < hdStart || index > hdEnd || hdCache.has(index) || hdFailed.has(index)) continue;
       const entry = {image: new Image(), ready: false};
       const epoch = hdEpoch;
+      const started = performance.now();
       hdCache.set(index, entry);
       hdPending++;
       entry.image.decoding = 'async';
+      entry.image.fetchPriority = offset===0 ? 'high' : 'low';
       entry.image.src = hdNodes[index - hdStart].getAttribute('src');
-      entry.image.decode().then(() => { entry.ready = true; }, () => {
-        if (epoch === hdEpoch) hdFailed.add(index);
+      entry.image.decode().then(() => {
+        entry.ready = true;
+        if (epoch===hdEpoch) {
+          const elapsed=performance.now()-started;
+          hdLatency=Number.isFinite(hdLatency)?hdLatency*.6+elapsed*.4:elapsed;
+        }
+      }, () => {
+        if (epoch === hdEpoch && hdCache.get(index)===entry) hdFailed.add(index);
       }).finally(() => {
         hdPending--;
         if (epoch !== hdEpoch && hdCache.get(index) === entry) hdCache.delete(index);
@@ -99,7 +136,7 @@
     }
   }
 
-  function drawHD(frame, direction) {
+  function drawHD(frame, direction, moving) {
     if (!hdNodes.length || frame < hdStart || frame > hdEnd) return false;
     if (!visible.has(atlasRegion)) return false;
     const compact = mobile.matches && atlas
@@ -108,11 +145,11 @@
     // On a phone the local strip already exceeds this canvas's physical size.
     // It loads twelve consecutive sharp frames per request instead of one large JPEG.
     if (compact) {
-      if (paintSequence(frame, direction, 'atlas-mobil')) return true;
+      if (paintSequence(frame, direction, moving, 'atlas-mobil')) return true;
       const current = decoded.get(Math.floor(frame / (atlas.columns * atlas.rows)));
       if (!current?.failed) return true;
     }
-    warmHD(frame, direction);
+    warmHD(frame, direction, moving);
     const canvas = atlasRegion.querySelector('canvas');
     const previous = Number(canvas.dataset.frame);
     let chosen = null;
@@ -123,7 +160,7 @@
       const gap = Math.abs(index - frame);
       if (gap < distance) { chosen = index; distance = gap; }
     }
-    if (chosen !== null && distance <= Math.max(15, Math.abs(requested - frame) + 2)) {
+    if (chosen !== null && (moving || distance <= Math.max(15, Math.abs(requested - frame) + 2))) {
       const image = hdCache.get(chosen).image;
       paint(image, 0, 0, image.naturalWidth, image.naturalHeight, chosen, 'atlas-hd');
       return true;
@@ -206,6 +243,7 @@
   }
 
   function nearestFrame(frame) {
+    if (!strip.getAttribute('src')) strip.src=templates.querySelector('img:not([data-opening]):not([data-film-tile]):not([data-hd-frame])').getAttribute('src');
     if (!strip.complete || !strip.naturalWidth) return;
     let closest = 0;
     for (let i=1; i<sheet.indices.length; i++) {
@@ -216,67 +254,150 @@
     paint(strip,x,y,sheet.tileWidth,sheet.tileHeight,sheet.indices[closest],'pas',frame);
   }
 
-  function connect() {
-    const mode = mobile.matches ? 'mobil' : 'desktop';
-    if (mode === activeMode) return;
-    activeMode = mode;
-    requestedNativeData = false;
-    posterOnly = !source.canPlayType('video/mp4; codecs="avc1.640028"');
-    if (!strip.getAttribute('src')) strip.src=templates.querySelector('img').getAttribute('src');
-    if (!posterOnly) {
-      source.src = templates.querySelector('[data-size="'+mode+'"]').getAttribute('src');
-      source.preload = 'metadata';
-      source.load();
+  function firstPictures() {
+    if (!visible.has(windowNodes[0]) || document.hidden) return [];
+    const profile=mobile.matches?'mobil':'desktop';
+    return openingSamples.filter(s=>s.profile===profile);
+  }
+
+  function loadOpening(sample) {
+    if (!sample || openingPending || sample.image || sample.failed) return;
+    const image=new Image();
+    openingPending=sample;
+    sample.image=image;
+    image.decoding='async';
+    image.fetchPriority='high';
+    image.src=sample.node.getAttribute('src');
+    image.decode().then(()=>{
+      if (sample.image===image) sample.ready=true;
+    },()=>{
+      if (sample.image===image) sample.failed=true;
+    }).finally(()=>{
+      if (sample.image===image) openingPending=null;
+      queue();
+    });
+  }
+
+  function releaseOpening() {
+    if (!openingPending) return;
+    openingPending.image.removeAttribute('src');
+    openingPending.image=null;
+    openingPending=null;
+  }
+
+  function bridgeOpening(samples) {
+    const shown=Number(windowNodes[0].querySelector('canvas').dataset.frame)||0;
+    const dir=Math.sign(requested-shown);
+    const candidates=samples.filter(s=>(s.frame-shown)*dir>0 && (requested-s.frame)*dir>=0)
+      .sort((a,b)=>Math.abs(a.frame-requested)-Math.abs(b.frame-requested));
+    const best=candidates.find(s=>s.ready);
+    if (best) {
+      paint(best.image,0,0,best.image.naturalWidth,best.image.naturalHeight,best.frame,'uvodni-detail');
+      if ((best.frame-playhead)*dir>0) playhead=best.frame;
     }
+    if (candidates[0]!==best) loadOpening(candidates.find(s=>!s.failed));
+  }
+
+  function releaseNative() {
+    nativeNode=null;
+    if (!source.hasAttribute('src')) return;
+    source.removeAttribute('src');
+    source.load();
+  }
+
+  function nativeStill(frame) {
+    if (!nativeSupported) return false;
+    const mode=nativeModes[mobile.matches?'mobil':'desktop'];
+    const clip=mode.clips.find(c=>c.start<=frame);
+    const useClip=clip && !failedNative.has(clip.node);
+    const node=useClip ? clip.node : mode.movie;
+    if (!node || failedNative.has(node)) return false;
+    if (node!==nativeNode) {
+      nativeNode=node;
+      nativePositioned=false;
+      source.preload='metadata';
+      source.src=node.getAttribute('src');
+      source.load();
+      return false;
+    }
+    if (source.seeking || source.readyState<1 || !Number.isFinite(source.duration)) return false;
+    const time=Math.min((frame-(useClip?clip.start:0)+.10)/fps,source.duration-.4/fps);
+    if (!nativePositioned || Math.abs(source.currentTime-time)>=.48/fps) {
+      // Even at the first keyframe, wait for an explicit decoder seek before
+      // reading the surface. Some decoders briefly expose a black frame at t=0.
+      try { source.currentTime=time; nativePositioned=true; } catch { return false; }
+    } else if (source.readyState>=2 && source.videoWidth) {
+      paint(source,0,0,source.videoWidth,source.videoHeight,frame,'video');
+      return true;
+    } else if (source.preload!=='auto') {
+      source.preload='auto';
+    }
+    return false;
   }
 
   // Read only a small moving window of complete image pages. These pictures are
   // independently decodable, so forward and reverse cost the same. The native
   // video only seeks for the higher-resolution still once scrolling settles.
-  function tilePage(index) {
+  function tilePage(index, priority='low') {
     if (index<0 || index>=tiles.length) return null;
     if (decoded.has(index)) return decoded.get(index);
     const entry = {image:new Image(), ready:false};
     decoded.set(index,entry);
     entry.image.decoding='async';
+    entry.image.fetchPriority=priority;
     entry.image.src=tiles[index].getAttribute('src');
-    entry.image.decode().then(()=>{entry.ready=true;queue()},()=>{entry.failed=true});
+    entry.image.decode().then(()=>{entry.ready=true;queue()},()=>{entry.failed=true;queue()});
     return entry;
   }
 
-  function paintSequence(frame, direction, mode = 'sekvence') {
+  function trimPages(page,radius) {
+    for (const [key,old] of decoded) {
+      if (Math.abs(key-page)<=radius) continue;
+      decoded.delete(key);
+      if (!old.ready) old.image.removeAttribute('src');
+    }
+  }
+
+  function paintSequence(frame, direction, moving, mode = 'sekvence') {
     if (!atlas || !tiles.length) return false;
     const perPage=atlas.columns*atlas.rows;
     const page=Math.floor(frame/perPage);
-    const entry=tilePage(page);
+    const entry=tilePage(page,'high');
     const maxAhead=mobile.matches ? 2 : 3;
-    for (let distance=1; distance<=maxAhead; distance++) tilePage(page+direction*distance);
-    tilePage(page-direction);
-    for(const key of decoded.keys()) {
-      if(Math.abs(key-page)>maxAhead) decoded.delete(key);
-    }
+    trimPages(page,maxAhead);
     if (!entry?.ready) return false;
     const pos=frame%perPage;
     const x=(pos%atlas.columns)*atlas.tileWidth;
     const y=Math.floor(pos/atlas.columns)*atlas.tileHeight;
     paint(entry.image,x,y,atlas.tileWidth,atlas.tileHeight,frame,mode);
+    if (moving) {
+      for (let distance=1; distance<=maxAhead; distance++) {
+        if (!tilePage(page+direction*distance)?.ready) break;
+      }
+    }
     return true;
   }
 
   function render(timestamp) {
     scheduled = 0;
-    if (reduce.matches || !visible.size || !stops.length) return;
+    if (reduce.matches || document.hidden || !visible.size || !stops.length) return;
     requested = targetFrame();
     if (requested === 0 && (playhead === null || playhead <= 1 || scrollY === 0)) {
       // The decoded opening still matches frame zero. Some hardware decoders
       // expose metadata before the first presentation surface contains pixels.
       playhead = 0;
       if (openingPicture.complete && openingPicture.naturalWidth) {
-        paint(openingPicture, 0, 0, openingPicture.naturalWidth, openingPicture.naturalHeight, 0, 'uvod');
+        const [first]=firstPictures();
+        loadOpening(first);
+        const page=atlas && visible.has(windowNodes[0]) && (!first || first.ready || first.failed) && tilePage(0);
+        if (page?.ready && atlas.tileWidth>openingPicture.naturalWidth) {
+          paintSequence(0,1,false,'uvod');
+        } else {
+          paint(openingPicture, 0, 0, openingPicture.naturalWidth, openingPicture.naturalHeight, 0, 'uvod');
+        }
       }
       return;
     }
-    connect();
     const delta=Math.min(48,Math.max(1,timestamp-previousTime));
     previousTime=timestamp;
     const withinAtlas = requested >= hdStart && requested <= hdEnd;
@@ -287,32 +408,30 @@
     const frame=Math.round(playhead);
     const moving=timestamp-lastScroll<125 || playhead!==requested;
 
-    if (frame >= hdStart && frame <= hdEnd && drawHD(frame, direction)) {
+    if (frame >= hdStart && frame <= hdEnd && drawHD(frame, direction, moving)) {
+      if (atlas) trimPages(Math.floor(frame/(atlas.columns*atlas.rows)),3);
       if (playhead !== requested) queue();
       return;
     }
     if ((frame < hdStart - 24 || frame > hdEnd + 24) && hdCache.size) releaseHD();
 
-    if (!moving && !posterOnly && source.readyState === 1 && !requestedNativeData) {
-      requestedNativeData = true;
-      source.preload = 'auto';
-      source.currentTime = Math.min(requested / fps + .001, source.duration - .5 / fps);
-    }
-    if ((moving && atlas) || posterOnly || source.readyState<2) {
-      if (!paintSequence(frame,direction)) nearestFrame(frame);
-      if (playhead!==requested) queue();
+    const opening = requested<=fps && visible.has(windowNodes[0]) ? firstPictures() : [];
+    const first = opening[0];
+    if (first && requested>=first.frame && !first.ready && !first.failed && !decoded.get(0)?.ready) {
+      // On a very slow first visit a single full-size picture can show the
+      // first scroll step before a twelve-frame page or a native clip arrives.
+      loadOpening(first);
       return;
     }
-    const time=Math.min(requested/fps, source.duration-.5/fps);
-    if(!Number.isFinite(time)) return;
-    if(!source.seeking && Math.abs(source.currentTime-time)<.48/fps && source.videoWidth) {
-      paint(source,0,0,source.videoWidth,source.videoHeight,requested,'video');
-    } else {
-      if (!paintSequence(requested,direction)) nearestFrame(requested);
-      if (!source.seeking) {
-        try { source.currentTime=time; } catch { nearestFrame(requested); }
-      }
+    if ((!moving || !atlas) && nativeStill(requested)) return;
+    if (!paintSequence(frame,direction,moving)) {
+      if (opening.length) bridgeOpening(opening);
+      const current=atlas && decoded.get(Math.floor(frame/(atlas.columns*atlas.rows)));
+      // The poster/last sharp picture stays in place during a normal decode.
+      // Download the contact sheet only when the exact image page fails.
+      if (!current || current.failed) nearestFrame(frame);
     }
+    if(playhead!==requested) queue();
   }
 
   function scrollInput() {
@@ -337,15 +456,13 @@
       if (scheduled) cancelAnimationFrame(scheduled);
       scheduled=0;
       clearTimeout(settleTimer);
+      for (const entry of decoded.values()) if (!entry.ready) entry.image.removeAttribute('src');
       decoded.clear();
+      releaseOpening();
       releaseHD();
       playhead=null;
       source.pause();
-      if (source.hasAttribute('src')) {
-        source.removeAttribute('src');
-        source.load();
-      }
-      activeMode='';
+      releaseNative();
       windowNodes.forEach(region=>{
         region.classList.remove('is-painted');
         const canvas=region.querySelector('canvas');
@@ -357,20 +474,27 @@
   }
   const observer = new IntersectionObserver(entries=>{
     for(const entry of entries) {
-      if(entry.isIntersecting) visible.add(entry.target);
+      if(entry.isIntersecting && entry.intersectionRect.width>0 && entry.intersectionRect.height>0) visible.add(entry.target);
       else visible.delete(entry.target);
     }
+    if (!visible.has(windowNodes[0])) releaseOpening();
     queue();
-  },{rootMargin:'16% 0px'});
+  },{threshold:[0,.001]});
   windowNodes.forEach(region=>observer.observe(region));
   source.addEventListener('loadedmetadata',queue);
   source.addEventListener('loadeddata',queue);
   source.addEventListener('seeked',queue);
-  source.addEventListener('error',()=>{if(source.hasAttribute('src')){posterOnly=true;queue()}});
+  source.addEventListener('error',()=>{
+    if (!source.error || !nativeNode) return;
+    failedNative.add(nativeNode);
+    releaseNative();
+    queue();
+  });
   strip.onload=queue;
   openingPicture.addEventListener('load',queue);
   reduce.addEventListener('change',configure);
-  mobile.addEventListener('change',queue);
+  mobile.addEventListener('change',()=>{releaseNative();releaseHD();releaseOpening();queue()});
+  document.addEventListener('visibilitychange',queue);
   addEventListener('pageshow',measure);
   addEventListener('resize',measure);
   addEventListener('scroll',scrollInput,{passive:true});

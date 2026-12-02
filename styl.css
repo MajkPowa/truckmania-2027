@@ -303,8 +303,8 @@ body:has(dialog[open]){overflow:hidden}
 .cargo-story:nth-child(2) {--card-inset:16px;box-shadow:0 5px 11px #1e0e084d,0 14px 26px #29160e39}
 .cargo-story:nth-child(3) {--card-inset:32px;box-shadow:0 9px 18px #1e0e0866,0 21px 38px #29160e49}
 .cargo-story::after {content:"";position:absolute;inset:0;border:1px solid #ffffff36;border-radius:inherit;pointer-events:none}
-.cargo-story>.cargo-photo,.cargo-story::before {position:absolute;inset:0;width:100%;height:100%}
-.cargo-story>.cargo-photo {z-index:-2;object-fit:cover;object-position:center 55%;pointer-events:none}
+.cargo-story .cargo-photo,.cargo-story::before {position:absolute;inset:0;width:100%;height:100%}
+.cargo-story .cargo-photo {z-index:-2;object-fit:cover;object-position:center 55%;pointer-events:none}
 .cargo-story::before {
   z-index:-1;content:"";pointer-events:none;
   background:linear-gradient(90deg,#00000008 0%,#0000001a 26%,#000000cc 53%,#000000e0 76%,#000000e3 100%);
@@ -634,7 +634,7 @@ form[data-mode="rental"] .fields .field{grid-column:1/-1}
 
 /* Each chapter opens a different window onto one scroll-driven movie. */
 .cesta-filmem .film-window {overflow:hidden;pointer-events:none}
-.cesta-filmem .film-window>img,.cesta-filmem .film-window>canvas {position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:cover}
+.cesta-filmem .film-window img,.cesta-filmem .film-window>canvas {position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:cover}
 .cesta-filmem .film-window>canvas {visibility:hidden}
 .cesta-filmem .film-window.is-painted>canvas {visibility:visible}
 .film-decoder {position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-3}
@@ -689,7 +689,7 @@ form[data-mode="rental"] .fields .field{grid-column:1/-1}
 .cesta-filmem .cargo-chapter .cargo-intro h2 {grid-column:1;grid-row:1;margin:0;font-size:clamp(72px,8.6vw,140px);align-self:end}
 .cesta-filmem .cargo-chapter .cargo-intro p {grid-column:1;grid-row:2;margin:0;align-self:start;max-width:30ch}
 .cesta-filmem .cargo-film {grid-column:2;grid-row:1/3;position:relative;aspect-ratio:1.92;background:var(--black);clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
-.cesta-filmem .cargo-film>canvas,.cesta-filmem .cargo-film>img {object-position:55% 56%}
+.cesta-filmem .cargo-film>canvas,.cesta-filmem .cargo-film img {object-position:55% 56%}
 @media(min-width:741px) and (prefers-reduced-motion:reduce) {
  .cesta-filmem .cargo-spread {display:block}
 }
@@ -841,8 +841,10 @@ html {scroll-padding-top:var(--nav-clear)}
 .route-stage #map-title {font-size:clamp(66px,8.2vw,136px);line-height:.9;margin:0 0 clamp(16px,2.4svh,35px)}
 .route-stage #map-title em {display:inline}
 .route-layout {display:grid;grid-template-columns:minmax(0,2.65fr) minmax(205px,.84fr);gap:clamp(20px,4vw,70px);align-items:center}
-.route-diorama {width:100%;margin:0;min-width:0}
+.route-diorama {position:relative;width:100%;margin:0;min-width:0}
 .route-diorama>svg {display:block;width:100%;height:auto;max-height:min(63svh,740px);overflow:visible}
+.route-diorama>svg[data-iso-pending] {visibility:hidden}
+.route-diorama>img,.route-diorama>noscript>img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
 .route-notes {list-style:none;padding:0;margin:0;display:grid;gap:26px}
 .route-notes li {padding-top:14px;border-top:2px solid var(--clay)}
 .route-notes h3 {margin:0 0 .24em;color:var(--black);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(32px,3.8vw,66px);line-height:1}

@@ -1,0 +1,10 @@
+Truckmania 2027 — obrazové podklady nezávazného konceptu
+
+Ilustrační fotografie silničního prostředí:
+Jon Champaigne, Pexels 40650628 (road-dusk.jpg).
+Artem Balashevsky, Pexels 18290480 (road-dawn.jpg).
+Licence fotografií: https://www.pexels.com/license/
+
+Detaily palety, bedny, ocelového svitku a ruky na volantu vznikly pro tento návrh pomocí ImageGen. Čtyři filmové záběry vznikly pro tento koncept pomocí generativního modelu Seedance 2.5. Zobrazené sklady a vozidla jsou ilustrační. Původní návrh monogramu Rozplet, schéma cesty a technické kresby vznikly pro tento prototyp.
+
+Písma Barlow a Barlow Condensed: SIL Open Font License 1.1. Úplná znění jsou přiložena v této složce. Scroll Craft: MIT, viz scrollcraft-LICENSE.txt.

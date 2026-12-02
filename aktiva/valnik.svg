@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="236" viewBox="0 0 760 236">
+  <defs>
+    <g id="wheel">
+      <circle r="20.5" fill="#272121" stroke="#B9B1AC" stroke-width="1.8"/>
+      <circle r="17.5" fill="none" stroke="#675852" stroke-width="1"/>
+      <circle r="12" fill="#463A36" stroke="#D6D1CC" stroke-width="1.5"/>
+      <circle r="8" fill="#3A302D" stroke="#B1A9A4" stroke-width=".85"/>
+      <circle r="4.3" fill="#7B6E68" stroke="#CEC8C4" stroke-width="1.1"/>
+      <circle cx="0" cy="-9.7" r="1.05" fill="#B4ACA7" transform="rotate(0)"/>
+<circle cx="0" cy="-9.7" r="1.05" fill="#B4ACA7" transform="rotate(45)"/>
+<circle cx="0" cy="-9.7" r="1.05" fill="#B4ACA7" transform="rotate(90)"/>
+<circle cx="0" cy="-9.7" r="1.05" fill="#B4ACA7" transform="rotate(135)"/>
+<circle cx="0" cy="-9.7" r="1.05" fill="#B4ACA7" transform="rotate(180)"/>
+<circle cx="0" cy="-9.7" r="1.05" fill="#B4ACA7" transform="rotate(225)"/>
+<circle cx="0" cy="-9.7" r="1.05" fill="#B4ACA7" transform="rotate(270)"/>
+<circle cx="0" cy="-9.7" r="1.05" fill="#B4ACA7" transform="rotate(315)"/>
+    </g>
+    <style>
+      .body {fill:#4A3D39;stroke:#DDD8D4;stroke-width:1.9}
+      .edge {fill:none;stroke:#DAD5D0;stroke-width:1.5}
+      .detail {fill:none;stroke:#A49A95;stroke-width:1.15}
+      .shade {fill:none;stroke:#756862;stroke-width:.9}
+      .metal {fill:#3C322F;stroke:#B0A7A2;stroke-width:1.4}
+      .lamp {fill:#FE7F2D;stroke:none}
+    </style>
+  </defs>
+  <g fill="none" stroke="#928782" stroke-width=".8" opacity=".65">
+    <path d="M29 207h704"/>
+    <path d="M49 203v8m666-8v8M29 47h13m-6.5-6.5v13m683.5-6.5h13m-6.5-6.5v13"/>
+  </g>
+  <g id="tractor" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Frame, fifth wheel, underfloor tank and rear suspension -->
+    <path class="metal" d="M74 152h86l8-6h65v11l-9 5h-96v11H78z"/>
+    <path class="edge" d="M158 149h39l10-6h21l7 3v3"/>
+    <path class="metal" d="M138 155h33q6 0 6 6v15q0 5-6 5h-33q-6 0-6-5v-15q0-6 6-6z"/>
+    <path class="detail" d="M140 158v20m28-20v20m-32-3h37m-30-22h8"/>
+    <path class="metal" d="M108 169h20v13h-23l-2-4z"/>
+    <path class="detail" d="M112 172h12m-14 3h14m-15 3h15m53 3h11l6-14h20l10 13h8"/>
+    <use href="#wheel" x="202" y="179"/>
+    <path class="edge" d="M177 178q1-23 24-24 21 0 25 21l5 2m-5-3v11"/>
+    <!-- Front elevation in profile, cab fairing and glazing -->
+    <path class="body" d="M40 166v-12l3-6v-36q0-8 5-13l9-21 7-10 5-7 10-5h22l14-4h18l6 5 4 20v69l-6 5-23 1-3 16-9 3H95l-6-16H64l-12 15z"/>
+    <path d="M64 69q4-11 13-16l26-1 13-6h14l9 8 3 19-16-9-33-2-24 8z" fill="#5A4A44" stroke="#DDD8D4" stroke-width="1.5"/>
+    <path d="M48 101l13-27 8-4 4 1-11 27-9 10-7 1zM70 76l9-8h29v23l-25 16H59z" fill="#2E2725" stroke="#CCC6C1" stroke-width="1.65"/>
+    <path class="shade" d="M80 70l-17 33m31-31-12 17m18-14-14 18m42-20 8 4v57m-25-63h12v24h-12z"/>
+    <path class="edge" d="M76 111l31-18v45l-4 13H89m-36-40-4 5m-6 15 13-1m55-29h10"/>
+    <path class="detail" d="M111 104h8m-12-5v36m12-2v9h17m4-52v39m-94-9 11-2 8-6m-20 22 17-2m-17 5 14-1m-15 12 12-1"/>
+    <path class="metal" d="M39 150l12-1-2 9-9 1zm1 11 11-1 3 8-3 5H41q-2 0-2-3z"/>
+    <path d="M43 149l9-1 1-4-10 1z" fill="#CFC9C4" stroke="#D9D3CF" stroke-width="1"/>
+    <rect class="lamp" x="111" y="120" width="5.6" height="2.7" rx=".8"/>
+    <path class="detail" d="M77 81l-10 1-6 10m10-12-6-2-5 5m-5 3 5-1 2 3-2 6-5 1z"/>
+    <path class="metal" d="M50 174l2-12c3-14 12-24 26-24 14 0 25 11 27 24l-4 8-3-7c-3-11-9-17-20-17-12 0-20 9-22 22z"/>
+    <use href="#wheel" x="78" y="179"/>
+    <path class="edge" d="M53 167q3-24 25-24 21 1 24 22"/>
+    <path class="shade" d="M141 126l8-2v12l-7 2m5-15v-15q0-6 4-6v35"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path class="metal" d="M189 147h524v13l-35 2-13-6H535l-21 6H303l-26-8h-69l-19-2z"/>
+    <path class="detail" d="M233 156h47l27 10h207l17-7m-250-5 22 7h207m-263-7v10h-6v-12m7 11 11 5m-23-4h12"/>
+    <path class="metal" d="M299 166h56v17h-56zm9-4v4m39-4v4"/>
+    <path class="detail" d="M304 170h46v10h-46zm20-1v3h4v-3m32-5h91v8h-91m0 7h91v7h-91m4-22v22m43-22v22m39-22v22"/>
+    <path class="metal" d="M531 169l6-10h127l10 9v7h-9l-7-10H547l-8 10h-8z"/>
+    <use href="#wheel" x="558" y="179"/>
+    <use href="#wheel" x="604" y="179"/>
+    <use href="#wheel" x="650" y="179"/>
+    <path class="detail" d="M532 174q1-22 26-22 18 0 23 14 6-14 23-14t23 14q4-14 23-14 21 0 25 22m-1-2v19h-4"/>
+    <path class="metal" d="M681 157h30v6h-5v13h-3v-14h-22zm9 18h28v6h-28z"/>
+    <path class="lamp" d="M709 156h5v5h-5zm-7 21h7v2h-7z"/>
+  </g>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path class="metal" d="M171 80h7v55h532l5 4v10H171z"/>
+    <path class="detail" d="M177 83h7v50h-7m2-41h5m-5 10h5m-5 10h5m-5 10h5"/>
+    <path d="M185 134h526v3H185z" fill="#968B85" stroke="#C2BBB6" stroke-width=".85"/>
+    <path class="edge" d="M173 139h540m-538 9h538"/>
+    <path class="detail" d="M190 141h7v4h-7z"/>
+<path class="detail" d="M225 141h7v4h-7z"/>
+<path class="detail" d="M260 141h7v4h-7z"/>
+<path class="detail" d="M295 141h7v4h-7z"/>
+<path class="detail" d="M330 141h7v4h-7z"/>
+<path class="detail" d="M365 141h7v4h-7z"/>
+<path class="detail" d="M400 141h7v4h-7z"/>
+<path class="detail" d="M435 141h7v4h-7z"/>
+<path class="detail" d="M470 141h7v4h-7z"/>
+<path class="detail" d="M505 141h7v4h-7z"/>
+<path class="detail" d="M540 141h7v4h-7z"/>
+<path class="detail" d="M575 141h7v4h-7z"/>
+<path class="detail" d="M610 141h7v4h-7z"/>
+<path class="detail" d="M645 141h7v4h-7z"/>
+<path class="detail" d="M680 141h7v4h-7z"/>
+    <path d="M207 139v4l2 1 2-1v-4" fill="none" stroke="#FE7F2D" stroke-width="1.3"/>
+<path d="M299 139v4l2 1 2-1v-4" fill="none" stroke="#FE7F2D" stroke-width="1.3"/>
+<path d="M391 139v4l2 1 2-1v-4" fill="none" stroke="#FE7F2D" stroke-width="1.3"/>
+<path d="M483 139v4l2 1 2-1v-4" fill="none" stroke="#FE7F2D" stroke-width="1.3"/>
+<path d="M575 139v4l2 1 2-1v-4" fill="none" stroke="#FE7F2D" stroke-width="1.3"/>
+<path d="M667 139v4l2 1 2-1v-4" fill="none" stroke="#FE7F2D" stroke-width="1.3"/>
+  </g>
+</svg>
